@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python数据可视化平台 - 支持自定义数据</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .control-group {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .control-group h3 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        select, input, button, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e9ecef;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+        
+        button {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+        
+        .chart-container {
+            padding: 30px;
+            position: relative;
+            min-height: 600px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .chart-image {
+            max-width: 100%;
+            max-height: 100%;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin: 0;
+            font-weight: normal;
+        }
+        
+        .checkbox-group input {
+            width: auto;
+        }
+        
+        .data-input {
+            background: #e8f4fc;
+            border-left: 4px solid #3498db;
+        }
+        
+        .user-data-section {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+        }
+        
+        textarea {
+            height: 120px;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+        }
+        
+        .sample-data {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .scenario-info {
+            background: #f0f8ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .scenario-info h4 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+        }
+        
+        .scenario-info p {
+            margin: 5px 0;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #dc3545;
+            display: none;
+        }
+        
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #28a745;
+            display: none;
+        }
+        
+        .user-data-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 10px;
+        }
+        
+        .user-data-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .user-data-item:last-child {
+            border-bottom: none;
+        }
+        
+        .user-data-name {
+            font-weight: 600;
+        }
+        
+        .user-data-actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+        }
+        
+        @media (max-width: 768px) {
+            .controls {
+                grid-template-columns: 1fr;
+                padding: 15px;
+            }
+            
+            .chart-container {
+                padding: 15px;
+                min-height: 400px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🐍 Python数据可视化平台</h1>
+            <p>10大图表场景 - 支持用户自定义数据保存</p>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <h3>📈 图表场景选择</h3>
+                <div class="form-group">
+                    <label for="scenarioSelect">选择图表场景:</label>
+                    <select id="scenarioSelect">
+                        <option value="">-- 请选择图表场景 --</option>
+                        <option value="scenario1">1. 单组柱形图 - 电商平台品类销售额</option>
+                        <option value="scenario2">2. 多组条形图 - 城市季度消费支出对比</option>
+                        <option value="scenario3">3. 箱形图 - 不同工艺零件质量分布</option>
+                        <option value="scenario4">4. 折线图 - 公司营收利润年度趋势</option>
+                        <option value="scenario5">5. 直方图 - 班级数学成绩分布</option>
+                        <option value="scenario6">6. 饼图 - 项目团队专业构成</option>
+                        <option value="scenario7">7. 气泡图 - 城市人口GDP收入关系</option>
+                        <option value="scenario8">8. 堆积面积图 - APP用户来源变化</option>
+                        <option value="scenario9">9. 误差棒图 - 实验反应强度不确定性</option>
+                        <option value="scenario10">10. 雷达图 - 产品性能指标对比</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="aspectRatio">图幅比例 (英寸):</label>
+                    <input type="text" id="aspectRatio" value="12:6" placeholder="例如: 12:6">
+                </div>
+                
+                <div class="form-group">
+                    <label>显示选项:</label>
+                    <div class="checkbox-group">
+                        <label><input type="checkbox" id="showXGrid" checked> X轴网格线</label>
+                        <label><input type="checkbox" id="showYGrid" checked> Y轴网格线</label>
+                        <label><input type="checkbox" id="showLegend" checked> 图例</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="control-group data-input">
+                <h3>📋 数据输入</h3>
+                
+                <div class="form-group">
+                    <label for="dataInput">自定义数据 (JSON格式):</label>
+                    <textarea id="dataInput" placeholder='例如: {"labels": ["一月", "二月", "三月"], "datasets": [{"label": "销售额", "data": [120, 190, 300]}]}'>{"labels": ["电子产品", "服装鞋帽", "家居百货", "美妆个护", "食品生鲜"], "datasets": [{"label": "销售额(万元)", "data": [550, 420, 280, 390, 610]}]}</textarea>
+                    <div class="sample-data">支持多数据集，请确保JSON格式正确</div>
+                </div>
+                
+                <button id="updateChart">生成图表</button>
+                
+                <div class="loading" id="loadingIndicator">
+                    <div class="loading-spinner"></div>
+                    <p>Python后端正在生成图表...</p>
+                </div>
+                
+                <div class="error-message" id="errorMessage"></div>
+                <div class="success-message" id="successMessage"></div>
+                
+                <div id="scenarioDescription" class="scenario-info">
+                    <h4>当前场景: 单组柱形图</h4>
+                    <p><strong>场景描述:</strong> 统计电商平台5个品类的月销售额</p>
+                    <p><strong>主要要求:</strong> 绘制柱形图，添加标题和轴标签</p>
+                    <p><strong>图表类型:</strong> 柱形图 (自动锁定)</p>
+                </div>
+            </div>
+            
+            <div class="control-group user-data-section">
+                <h3>💾 用户自定义数据</h3>
+                
+                <div class="form-group">
+                    <label for="datasetName">数据集名称:</label>
+                    <input type="text" id="datasetName" placeholder="输入数据集名称">
+                </div>
+                
+                <button id="saveDataset">保存当前数据</button>
+                
+                <div class="form-group">
+                    <label>已保存的数据集:</label>
+                    <div class="user-data-list" id="userDataList">
+                        <!-- 用户数据列表将在这里动态生成 -->
+                    </div>
+                </div>
+                
+                <div class="scenario-info">
+                    <h4>自定义数据功能</h4>
+                    <p><strong>功能说明:</strong> 您可以保存当前的数据配置，方便以后快速调用</p>
+                    <p><strong>使用方法:</strong> 1. 输入数据集名称 2. 点击保存 3. 点击加载使用</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <img id="chartImage" class="chart-image" src="" alt="Python生成的图表">
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentScenario = 'scenario1';
+        let userData = {};
+        
+        // 显示消息
+        function showMessage(elementId, message) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.style.display = 'block';
+            setTimeout(() => {
+                element.style.display = 'none';
+            }, 5000);
+        }
+        
+        // 获取场景数据
+        async function getScenarioData(scenarioId) {
+            try {
+                const response = await fetch(`/get_scenario_data/${scenarioId}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    return result;
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                console.error('获取场景数据失败:', error);
+                throw error;
+            }
+        }
+        
+        // 生成图表
+        async function generateChart() {
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const errorMessage = document.getElementById('errorMessage');
+            const chartImage = document.getElementById('chartImage');
+            
+            // 显示加载指示器
+            loadingIndicator.style.display = 'block';
+            errorMessage.style.display = 'none';
+            
+            try {
+                // 获取表单数据
+                const customData = document.getElementById('dataInput').value;
+                const showXGrid = document.getElementById('showXGrid').checked;
+                const showYGrid = document.getElementById('showYGrid').checked;
+                const showLegend = document.getElementById('showLegend').checked;
+                const aspectRatio = document.getElementById('aspectRatio').value;
+                
+                // 验证JSON格式
+                let parsedData = null;
+                if (customData.trim()) {
+                    try {
+                        parsedData = JSON.parse(customData);
+                    } catch (e) {
+                        throw new Error('自定义数据JSON格式错误: ' + e.message);
+                    }
+                }
+                
+                // 发送请求到后端
+                const response = await fetch('/generate_chart', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        scenario_id: currentScenario,
+                        custom_data: parsedData,
+                        show_x_grid: showXGrid,
+                        show_y_grid: showYGrid,
+                        show_legend: showLegend,
+                        aspect_ratio: aspectRatio
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // 显示生成的图表
+                    chartImage.src = result.image;
+                    chartImage.style.display = 'block';
+                    
+                    // 更新场景描述
+                    updateScenarioInfo(result.scenario_info);
+                    
+                } else {
+                    throw new Error(result.error);
+                }
+                
+            } catch (error) {
+                // 显示错误信息
+                showMessage('errorMessage', '生成图表失败: ' + error.message);
+                chartImage.style.display = 'none';
+                
+            } finally {
+                // 隐藏加载指示器
+                loadingIndicator.style.display = 'none';
+            }
+        }
+        
+        // 更新场景信息
+        function updateScenarioInfo(scenarioInfo) {
+            const descElement = document.getElementById('scenarioDescription');
+            descElement.innerHTML = `
+                <h4>当前场景: ${scenarioInfo.title}</h4>
+                <p><strong>场景描述:</strong> ${scenarioInfo.description}</p>
+                <p><strong>主要要求:</strong> ${scenarioInfo.requirement}</p>
+                <p><strong>图表类型:</strong> ${getChartTypeName(scenarioInfo.chart_type)} (自动锁定)</p>
+            `;
+        }
+        
+        // 获取图表类型名称
+        function getChartTypeName(type) {
+            const typeMap = {
+                'bar': '柱形图',
+                'line': '折线图',
+                'pie': '饼图',
+                'scatter': '散点图',
+                'radar': '雷达图'
+            };
+            return typeMap[type] || type;
+        }
+        
+        // 保存用户数据
+        async function saveUserData() {
+            const datasetName = document.getElementById('datasetName').value.trim();
+            const customData = document.getElementById('dataInput').value;
+            
+            if (!datasetName) {
+                showMessage('errorMessage', '请输入数据集名称');
+                return;
+            }
+            
+            if (!customData.trim()) {
+                showMessage('errorMessage', '请先输入有效的数据');
+                return;
+            }
+            
+            try {
+                // 验证JSON格式
+                const parsedData = JSON.parse(customData);
+                
+                const response = await fetch('/save_user_data', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: datasetName,
+                        data: parsedData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showMessage('successMessage', '数据集保存成功！');
+                    document.getElementById('datasetName').value = '';
+                    loadUserData(); // 重新加载用户数据列表
+                } else {
+                    throw new Error(result.error);
+                }
+                
+            } catch (error) {
+                showMessage('errorMessage', '保存失败: ' + error.message);
+            }
+        }
+        
+        // 加载用户数据
+        async function loadUserData() {
+            try {
+                const response = await fetch('/get_user_data');
+                const result = await response.json();
+                
+                if (result.success) {
+                    userData = result.user_data;
+                    renderUserDataList();
+                }
+                
+            } catch (error) {
+                console.error('加载用户数据失败:', error);
+            }
+        }
+        
+        // 渲染用户数据列表
+        function renderUserDataList() {
+            const userDataList = document.getElementById('userDataList');
+            
+            if (Object.keys(userData).length === 0) {
+                userDataList.innerHTML = '<p style="text-align: center; color: #666;">暂无保存的数据集</p>';
+                return;
+            }
+            
+            let html = '';
+            Object.values(userData).forEach(dataset => {
+                html += `
+                    <div class="user-data-item">
+                        <span class="user-data-name">${dataset.name}</span>
+                        <div class="user-data-actions">
+                            <button class="btn-small" onclick="loadDataset('${dataset.id}')">加载</button>
+                            <button class="btn-small btn-danger" onclick="deleteDataset('${dataset.id}')">删除</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            userDataList.innerHTML = html;
+        }
+        
+        // 加载数据集
+        function loadDataset(datasetId) {
+            const dataset = userData[datasetId];
+            if (dataset) {
+                document.getElementById('dataInput').value = JSON.stringify(dataset.data, null, 2);
+                showMessage('successMessage', `已加载数据集: ${dataset.name}`);
+                generateChart(); // 自动生成图表
+            }
+        }
+        
+        // 删除数据集
+        async function deleteDataset(datasetId) {
+            if (confirm('确定要删除这个数据集吗？')) {
+                try {
+                    const response = await fetch(`/delete_user_data/${datasetId}`, {
+                        method: 'DELETE'
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        showMessage('successMessage', '数据集删除成功');
+                        loadUserData(); // 重新加载列表
+                    } else {
+                        throw new Error(result.error);
+                    }
+                    
+                } catch (error) {
+                    showMessage('errorMessage', '删除失败: ' + error.message);
+                }
+            }
+        }
+        
+        // 场景选择事件
+        document.getElementById('scenarioSelect').addEventListener('change', async function() {
+            const selectedScenario = this.value;
+            if (selectedScenario) {
+                currentScenario = selectedScenario;
+                
+                try {
+                    const scenarioData = await getScenarioData(selectedScenario);
+                    
+                    // 更新数据输入框
+                    document.getElementById('dataInput').value = JSON.stringify(scenarioData.data, null, 2);
+                    
+                    // 更新场景描述
+                    updateScenarioInfo(scenarioData.scenario_info);
+                    
+                    // 生成图表
+                    await generateChart();
+                    
+                } catch (error) {
+                    console.error('场景切换失败:', error);
+                }
+            }
+        });
+        
+        // 生成图表按钮事件
+        document.getElementById('updateChart').addEventListener('click', generateChart);
+        
+        // 保存数据集按钮事件
+        document.getElementById('saveDataset').addEventListener('click', saveUserData);
+        
+        // 监听显示选项变化
+        const controls = ['showXGrid', 'showYGrid', 'showLegend', 'aspectRatio'];
+        controls.forEach(controlId => {
+            document.getElementById(controlId).addEventListener('change', generateChart);
+        });
+        
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 设置默认场景
+            document.getElementById('scenarioSelect').value = 'scenario1';
+            currentScenario = 'scenario1';
+            
+            // 加载用户数据
+            loadUserData();
+            
+            // 生成初始图表
+            setTimeout(generateChart, 500);
+        });
+    </script>
+</body>
+</html>
